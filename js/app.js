@@ -826,7 +826,9 @@
   function queuePending(entry) {
     var pend = loadPending();
     pend.push(entry);
-    localStorage.setItem(PENDING_KEY, JSON.stringify(pend.slice(-30)));
+    // 오프라인이 몇 주씩 이어져도 기록을 잃지 않도록 넉넉하게 보관
+    // (예전 한도 30건 때문에 오래된 기록이 서버로 못 가고 사라진 일이 있었음)
+    localStorage.setItem(PENDING_KEY, JSON.stringify(pend.slice(-500)));
   }
 
   /* 밀린 기록 전송 → 보낸 개수를 돌려준다.
@@ -844,7 +846,7 @@
     pend.forEach(function (en) {
       chain = chain.then(function () {
         if (stop) return;
-        return RemoteRank.submit(en.n, en.s).then(function (ok) {
+        return RemoteRank.submit(en.n, en.s, en.d).then(function (ok) {
           if (ok) sent.push(en); else stop = true;
         });
       });
@@ -860,20 +862,26 @@
     return flushing;
   }
 
-  /* 서버 목록 + 아직 못 보낸 이 기기의 기록 (같은 이름·점수는 한 번만) */
-  function mergeWithPending(list) {
-    var merged = list.slice();
-    loadPending().forEach(function (en) {
-      var dup = merged.some(function (x) { return x.n === en.n && x.s === en.s; });
-      if (!dup) merged.push(en);
+  /* 같은 이름·같은 점수는 한 번만 (가장 이른 날짜를 남김) 후 점수순 정렬.
+   * 전송이 겹쳐 서버에 같은 기록이 두 번 들어간 경우에도 화면에는 한 번만 보이게 한다. */
+  function dedupeRanking(list) {
+    var byKey = {};
+    list.forEach(function (e) {
+      var k = e.n + '\u0000' + e.s;
+      if (!byKey[k] || e.d < byKey[k].d) byKey[k] = e;
     });
-    merged.sort(function (a, b) { return b.s - a.s || a.d - b.d; });
-    return merged;
+    return Object.keys(byKey).map(function (k) { return byKey[k]; })
+      .sort(function (a, b) { return b.s - a.s || a.d - b.d; });
+  }
+
+  /* 서버 목록 + 아직 못 보낸 이 기기의 기록 */
+  function mergeWithPending(list) {
+    return dedupeRanking(list.concat(loadPending()));
   }
 
   function renderRankingRows(list, highlight) {
     var host = $('ranking-list');
-    var top = list.slice(0, 10);
+    var top = dedupeRanking(list).slice(0, 10);
     if (!top.length) {
       host.innerHTML = '<li class="rank-empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</li>';
       return;

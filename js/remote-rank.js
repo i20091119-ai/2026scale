@@ -32,12 +32,14 @@
     /* 기록 올리기 → 성공 여부.
      * Content-Type 을 text/plain 으로 보내 CORS 사전요청 없이
      * Apps Script 가 받을 수 있게 한다. */
-    submit: function (name, score) {
+    /* playedAt: 실제로 플레이한 시각(ms). 오프라인 동안 밀렸다가 나중에 올라가도
+     * 원래 날짜가 남도록 함께 보낸다 (서버가 모르면 무시됨). */
+    submit: function (name, score, playedAt) {
       if (!URL) return Promise.resolve(false);
       return withTimeout(fetch(URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ name: name, score: score })
+        body: JSON.stringify({ name: name, score: score, d: playedAt })
       }).then(function (r) { return r.json(); }), 6000)
         .then(function (data) { return !!(data && data.ok); })
         .catch(function () { return false; });
