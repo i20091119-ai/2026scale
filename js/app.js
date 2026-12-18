@@ -1059,7 +1059,8 @@
   /* ══════════ 설치판 버전 표시 (시작 화면 구석) ══════════
    * 어떤 버전이 돌고 있는지 바로 알 수 있도록. 브라우저에서는 표시하지 않는다. */
   if (location.protocol === 'app:') {
-    fetch('__version').then(function (r) { return r.text(); }).then(function (t) {
+    // 9월(v1.0.0) 설치판은 __version 을 몰라 404 를 준다 → 그때는 표시하지 않음
+    fetch('__version').then(function (r) { if (!r.ok) throw new Error(); return r.text(); }).then(function (t) {
       var el = document.createElement('div');
       el.className = 'build-stamp';
       el.textContent = t;
