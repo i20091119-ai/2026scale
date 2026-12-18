@@ -796,7 +796,7 @@
   var RANK_KEY = 'gnmc-scale-ranking';
   var PENDING_KEY = 'gnmc-scale-pending';
   var NAME_MAX = 8;
-  var BANNED_WORDS = ['시발', '씨발', '병신', '새끼', '존나', '좆', '니미', 'fuck', 'shit', '섹스'];
+  // 비속어 검사는 js/name-filter.js (서버와 같은 목록)
   var composer = Hangul.create();
 
   function loadRanking() {
@@ -895,7 +895,7 @@
       if (isMe) hlDone = true;
       return '<li class="rank-row' + (isMe ? ' me' : '') + '">' +
         '<span class="rank-no">' + (medals[i] || (i + 1) + '위') + '</span>' +
-        '<span class="rank-name">' + escapeHTML(e.n) + '</span>' +
+        '<span class="rank-name">' + escapeHTML(NameFilter.displayName(e.n)) + '</span>' +
         '<span class="rank-date">' + dateStr + '</span>' +
         '<span class="rank-score">' + e.s + '점</span></li>';
     }).join('');
@@ -1004,9 +1004,7 @@
   function submitName() {
     var name = composer.text().trim();
     if (!name) { nameWarn('이름을 입력해 주세요!'); return; }
-    var lower = name.toLowerCase();
-    var banned = BANNED_WORDS.some(function (w) { return lower.indexOf(w) >= 0; });
-    if (banned) { nameWarn('그 이름은 사용할 수 없어요. 다른 이름을 골라 주세요!'); return; }
+    if (NameFilter.isBad(name)) { nameWarn('그 이름은 사용할 수 없어요. 다른 이름을 골라 주세요!'); return; }
     SFX.correct();
     var entry = addRanking(name, state.score);
     // 서버 사용 시: 전송 대기열에 넣으면 랭킹 화면 진입 시 flushPending이 올린다
