@@ -790,48 +790,58 @@ img { -webkit-user-drag: none; user-select: none; }
 #screen-ranking {
   background: linear-gradient(180deg, #2d4a66 0%, #4a6f96 60%, #7fa8c9 100%);
 }
+/* 기록 10개 + 버튼이 1080px 높이 안에 모두 들어가도록 촘촘하게 배치
+ * (예전엔 10개가 차면 아래 버튼이 화면 밖으로 밀려 홈으로 갈 수 없었음) */
 .ranking-center {
   position: absolute; inset: 0;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  gap: 30px;
+  gap: 16px;
+  padding: 24px 0;
 }
 .ranking-logo {
-  height: 64px;
+  height: 46px;
   background: rgba(255, 255, 255, .95);
-  padding: 14px 34px;
+  padding: 10px 28px;
   border-radius: 999px;
   box-shadow: 0 8px 22px rgba(0, 0, 0, .25);
   box-sizing: content-box;
 }
 .ranking-logo.missing { display: none; }
 .ranking-title {
-  font-size: 72px; font-weight: 900; color: #ffe08a;
+  font-size: 56px; font-weight: 900; color: #ffe08a;
   text-shadow: 0 6px 18px rgba(0,0,0,.3);
+  line-height: 1.15;
 }
 .ranking-status {
-  font-size: 24px; font-weight: 700;
+  font-size: 22px; font-weight: 700;
   color: rgba(255,255,255,.85);
-  min-height: 30px;
+  min-height: 26px;
+  margin-top: -6px;
 }
 .ranking-list {
   list-style: none;
   width: 900px;
-  display: flex; flex-direction: column; gap: 12px;
+  display: flex; flex-direction: column; gap: 8px;
 }
 .rank-row {
   display: flex; align-items: center; gap: 24px;
   background: rgba(255,255,255,.94);
-  border-radius: 20px;
-  padding: 12px 34px;
+  border-radius: 18px;
+  padding: 6px 30px;
   font-weight: 800;
+  line-height: 1.25;
 }
+/* 랭킹 화면 아래 버튼: 크기를 줄여 공간 확보 */
+#screen-ranking .name-btns { margin-top: 4px; }
+#screen-ranking .big-btn { font-size: 36px; padding: 16px 60px; }
+#screen-ranking .ghost-btn { font-size: 28px; padding: 12px 40px; }
 .rank-row.me {
   background: #fff3c9;
   border: 4px solid #f0b429;
   animation: blank-pulse 1.3s ease-in-out 3;
 }
-.rank-no { font-size: 36px; width: 96px; color: #2d4a66; }
+.rank-no { font-size: 30px; width: 90px; color: #2d4a66; }
 /* 1~3위 메달 흔들흔들 */
 .rank-row:nth-child(-n+3) .rank-no {
   display: inline-block;
@@ -842,9 +852,9 @@ img { -webkit-user-drag: none; user-select: none; }
   0%, 100% { transform: rotate(-7deg); }
   50%      { transform: rotate(7deg); }
 }
-.rank-name { font-size: 38px; flex: 1; color: #33415c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank-date { font-size: 26px; color: #8a97ad; }
-.rank-score { font-size: 38px; color: #e08600; width: 170px; text-align: right; }
+.rank-name { font-size: 32px; flex: 1; color: #33415c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-date { font-size: 22px; color: #8a97ad; }
+.rank-score { font-size: 32px; color: #e08600; width: 160px; text-align: right; }
 .rank-empty {
   text-align: center;
   font-size: 34px; font-weight: 700;
