@@ -829,22 +829,46 @@
     localStorage.setItem(PENDING_KEY, JSON.stringify(pend.slice(-30)));
   }
 
+  /* 밀린 기록 전송 → 보낸 개수를 돌려준다.
+   *  - 동시에 두 번 돌지 않게 해 같은 기록이 중복 전송되지 않도록 한다.
+   *  - 한 건이라도 실패하면(서버 불통) 나머지는 다음 기회로 미룬다.
+   *  - 보내는 동안 새로 쌓인 기록은 지우지 않는다. */
+  var flushing = null;
   function flushPending() {
-    if (!RemoteRank.enabled) return Promise.resolve();
+    if (!RemoteRank.enabled) return Promise.resolve(0);
+    if (flushing) return flushing;
     var pend = loadPending();
-    if (!pend.length) return Promise.resolve();
-    var remain = [];
+    if (!pend.length) return Promise.resolve(0);
+    var sent = [], stop = false;
     var chain = Promise.resolve();
     pend.forEach(function (en) {
       chain = chain.then(function () {
+        if (stop) return;
         return RemoteRank.submit(en.n, en.s).then(function (ok) {
-          if (!ok) remain.push(en);
+          if (ok) sent.push(en); else stop = true;
         });
       });
     });
-    return chain.then(function () {
-      localStorage.setItem(PENDING_KEY, JSON.stringify(remain));
+    flushing = chain.then(function () {
+      var left = loadPending().filter(function (en) {
+        return !sent.some(function (x) { return x.n === en.n && x.s === en.s && x.d === en.d; });
+      });
+      localStorage.setItem(PENDING_KEY, JSON.stringify(left));
+      flushing = null;
+      return sent.length;
     });
+    return flushing;
+  }
+
+  /* 서버 목록 + 아직 못 보낸 이 기기의 기록 (같은 이름·점수는 한 번만) */
+  function mergeWithPending(list) {
+    var merged = list.slice();
+    loadPending().forEach(function (en) {
+      var dup = merged.some(function (x) { return x.n === en.n && x.s === en.s; });
+      if (!dup) merged.push(en);
+    });
+    merged.sort(function (a, b) { return b.s - a.s || a.d - b.d; });
+    return merged;
   }
 
   function renderRankingRows(list, highlight) {
@@ -877,18 +901,25 @@
     renderRankingRows(loadRanking(), highlight);
     if (!RemoteRank.enabled) { statusEl.textContent = ''; return; }
     statusEl.textContent = '🌐 전체 랭킹을 불러오는 중…';
-    flushPending().then(function () {
-      return RemoteRank.fetchTop();
-    }).then(function (list) {
-      if (state.screen !== 'ranking') return;
-      if (list) {
-        saveRanking(list);   // 서버 목록을 이 기기에도 캐시 (오프라인 대비)
-        renderRankingRows(list, highlight);
-        statusEl.textContent = '🌐 전체 전시장 랭킹';
-      } else {
-        statusEl.textContent = '📴 서버 연결 안 됨 — 이 기기의 기록만 보여요';
-      }
-    });
+
+    function refresh(isRetry) {
+      return RemoteRank.fetchTop().then(function (list) {
+        if (state.screen !== 'ranking') return;
+        if (list) {
+          var merged = mergeWithPending(list);
+          saveRanking(merged);   // 서버 목록을 이 기기에도 캐시 (오프라인 대비)
+          renderRankingRows(merged, highlight);
+          statusEl.textContent = '🌐 전체 전시장 랭킹';
+        } else if (!isRetry) {
+          statusEl.textContent = '📴 서버 연결 안 됨 — 이 기기의 기록만 보여요';
+        }
+      });
+    }
+
+    // 랭킹은 바로 불러오고, 밀린 기록은 뒤에서 보낸 뒤 한 번 더 갱신한다
+    // (예전엔 밀린 기록을 다 보낼 때까지 "불러오는 중"에 멈춰 있었음)
+    refresh(false);
+    flushPending().then(function (sent) { if (sent > 0) refresh(true); });
   }
 
   function escapeHTML(s) {
